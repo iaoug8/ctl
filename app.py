@@ -15,6 +15,28 @@ db.execute("create table if not exists tasks(id integer primary key, bot text, c
 db.commit()
 lock = threading.Lock()
 
+PAGE = """<!doctype html><meta charset="utf-8"><title>ctl</title>
+<style>body{font-family:monospace;background:#111;color:#ddd;padding:16px}input{width:420px}table{border-collapse:collapse;margin-top:12px}td,th{border:1px solid #333;padding:4px 8px;font-size:13px}</style>
+<h3>ctl bots</h3>
+<div><input id=t placeholder="X-Token"><button onclick="save()">load</button></div>
+<table id=tb><thead><tr><th>id</th><th>last</th><th>out</th></tr></thead><tbody></tbody></table>
+<script>
+let T=localStorage.getItem('ctlt')||'';
+document.getElementById('t').value=T;
+function save(){T=document.getElementById('t').value.trim();localStorage.setItem('ctlt',T);load();}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+async function load(){
+  try{
+    const r=await fetch('/bots',{headers:{'X-Token':T}});
+    const j=await r.json();
+    const tb=document.getElementById('tb').tBodies[0];
+    if(!Array.isArray(j)){tb.innerHTML='<tr><td colspan=3>'+esc(JSON.stringify(j))+'</td></tr>';return;}
+    tb.innerHTML=j.map(b=>'<tr><td>'+esc(b.id)+'</td><td>'+new Date(b.last*1000).toLocaleString()+'</td><td>'+esc(b.out||'')+'</td></tr>').join('');
+  }catch(e){}
+}
+load();setInterval(load,10000);
+</script>"""
+
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
@@ -35,6 +57,14 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/healthz":
             return self._send(200, {"ok": True})
+        if self.path in ("/", "/index.html"):
+            b = PAGE.encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+            return
         if self.path == "/bots":
             if not self._authed():
                 return self._send(403, {"err": "forbidden"})
