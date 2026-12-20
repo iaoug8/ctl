@@ -1,0 +1,26 @@
+name: beacon
+on:
+  push:
+    paths: ['beacon/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+      - name: build
+        run: |
+          mkdir -p dist
+          cd beacon
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags "-s -w" -o ../dist/beacon-linux-amd64 .
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags "-s -w" -o ../dist/beacon-windows-amd64.exe .
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags "-s -w" -o ../dist/beacon-linux-arm64 .
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: beacon-v1
+          files: dist/*
