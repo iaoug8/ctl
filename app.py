@@ -4,7 +4,7 @@ import sqlite3
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-DB = os.environ.get("DB_PATH", "bots.db")
+DB = os.environ.get("DB_PATH", "/tmp/bots.db")
 TOKEN = os.environ.get("CTL_TOKEN", "")
 PORT = int(os.environ.get("PORT", "8000"))
 
@@ -85,4 +85,5 @@ class H(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    print(f"ctl listening on 0.0.0.0:{PORT}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", PORT), H).serve_forever()
